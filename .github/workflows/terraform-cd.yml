@@ -1,0 +1,28 @@
+name: Deploy with Blue-Green strategy
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v2
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v2
+    - name: Terraform Apply Green
+      run: |
+        cd envs/green
+        terraform init
+        terraform apply -auto-approve
+    - name: Run tests on Green
+      run: |
+        # Insert test/code validation here
+    - name: Switch Load Balancer Target
+      run: |
+        # Use AWS CLI or Terraform to re-point LB to Green environment
+    - name: Terraform Destroy Blue
+      if: success()
+      run: |
+        cd envs/blue
+        terraform destroy -auto-approve
