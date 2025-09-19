@@ -1,0 +1,52 @@
+name: Terraform CI
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  fmt-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+      - name: terraform fmt
+        run: terraform -chdir=envs/dev fmt -check
+      - name: terraform validate
+        run: terraform -chdir=envs/dev init -backend=false && terraform -chdir=envs/dev validate
+
+  plan:
+    runs-on: ubuntu-latest
+    needs: fmt-validate
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+      - name: Terraform Init & Plan
+        run: |
+          cd envs/dev
+          terraform init
+          terraform plan -out=tfplan
+      - name: Upload plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: envs/dev/tfplan
+
+  apply:
+    runs-on: ubuntu-latest
+    needs: plan
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download plan
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: ./
+      - name: Terraform Apply
+        run: |
+          cd envs/dev
+          terraform apply -auto-approve tfplan

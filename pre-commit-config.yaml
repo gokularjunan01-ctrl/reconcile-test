@@ -1,0 +1,10 @@
+repos:
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.72.0
+    hooks:
+      - id: terraform_fmt
+      - id: terraform_validate
+  - repo: https://github.com/terraform-linters/tflint
+    rev: v0.64.1
+    hooks:
+      - id: tflint
